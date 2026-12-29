@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ningbo-metro-perk-v3';
+const CACHE_NAME = 'ningbo-metro-perk-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,13 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => undefined)
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(APP_SHELL);
+      // 首次加载时页面脚本先于 SW 执行，安装时补齐 Vite 带哈希的入口文件。
+      const html = await (await cache.match('./index.html')).text();
+      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[\w.-]+\.(?:js|css))"/g)];
+      await cache.addAll(assets.map(([, path]) => path));
+    })
   );
   self.skipWaiting();
 });
@@ -21,7 +27,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith('ningbo-metro-perk-') && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
   ExternalLink,
@@ -17,10 +16,7 @@ import {
   type RouteAnchorOverrides,
 } from '../lib/transit';
 
-export default function CommuteRouteCard() {
-  const [direction, setDirection] = useState<'outbound' | 'inbound'>(() =>
-    new Date().getHours() < 13 ? 'outbound' : 'inbound'
-  );
+export default function CommuteRouteCard({ direction }: { direction: 'outbound' | 'inbound' }) {
   const [now, setNow] = useState(() => new Date());
   const [anchors, setAnchors] = useState<RouteAnchorOverrides>(() => loadRouteAnchors());
   const [showCalibrate, setShowCalibrate] = useState(false);
@@ -60,28 +56,16 @@ export default function CommuteRouteCard() {
 
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      {/* 标题与方向切换 */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-            <TrainFront className="h-4 w-4 shrink-0 text-[#0284C7]" />
-            <span className="truncate">
-              {fromStation} → 骆兴 → {toStation}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {direction === 'outbound' ? '去程：10 号线换 7 号线' : '返程：7 号线换 10 号线'} · 按计划估算
-          </p>
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+          <TrainFront className="h-4 w-4 shrink-0 text-[#0284C7]" />
+          <span className="truncate">
+            {fromStation} → 骆兴 → {toStation}
+          </span>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setDirection((d) => (d === 'outbound' ? 'inbound' : 'outbound'))}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-100 active:scale-[0.97]"
-        >
-          <ArrowLeftRight className="h-3 w-3" />
-          切换{direction === 'outbound' ? '返程' : '去程'}
-        </button>
+        <p className="mt-0.5 text-[11px] text-slate-500">
+          {direction === 'outbound' ? '去程：10 号线换 7 号线' : '返程：7 号线换 10 号线'} · 按计划估算
+        </p>
       </div>
 
       {/* 10号线末班预警 */}
@@ -178,7 +162,7 @@ export default function CommuteRouteCard() {
         >
           <span className="inline-flex items-center gap-1">
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            录入站台某趟实测发车时间（可精确推算下一班）
+            用站台实测发车时间估算下一班
           </span>
           {showCalibrate ? (
             <ChevronUp className="h-3.5 w-3.5" />
@@ -220,7 +204,7 @@ export default function CommuteRouteCard() {
         )}
       </div>
 
-      {/* 外部实时路线跳转 */}
+      {/* 外部路线跳转 */}
       <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
         <a
           href={mapLinks.amapUrl}
@@ -228,7 +212,7 @@ export default function CommuteRouteCard() {
           rel="noopener noreferrer"
           className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
         >
-          高德查实时
+          高德查路线
           <ExternalLink className="h-3 w-3 text-slate-400" />
         </a>
         <a

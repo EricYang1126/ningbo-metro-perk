@@ -13,6 +13,8 @@ import {
   isPerkDueToday,
 } from './lib/date';
 import { applyPeriodResets, importBackupJson, loadState, saveState } from './lib/storage';
+import { commutePeriod, commuteRoute } from './lib/commute';
+import StationDialog from './components/StationDialog';
 import TodayTab from './components/TodayTab';
 import PerksTab from './components/PerksTab';
 import PerkModal from './components/PerkModal';
@@ -46,6 +48,34 @@ export default function App() {
   const [banner, setBanner] = useState<string | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const [editingStations, setEditingStations] = useState(false);
+  const [period, setPeriod] = useState(() => commutePeriod(new Date()));
+  const [swappedPeriod, setSwappedPeriod] = useState<string | null>(null);
+  const manual = swappedPeriod === period.key;
+  const route = commuteRoute(state.settings, period.returning !== manual);
+
+  // 切换时段后恢复自动方向；从地铁通或后台返回时立即校准。
+  useEffect(() => {
+    let timer: number;
+    const sync = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const next = commutePeriod(now);
+      setPeriod(prev => prev.key === next.key ? prev : next);
+      const boundary = new Date(now);
+      boundary.setHours(next.returning ? 24 : 13, 0, 0, 0);
+      timer = window.setTimeout(sync, boundary.getTime() - now.getTime());
+    };
+    sync();
+    window.addEventListener('pageshow', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pageshow', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
 
   // 持久化到 localStorage
   useEffect(() => {
@@ -200,18 +230,9 @@ export default function App() {
 
   const handleQuickLog = useCallback(
     (perk: Perk | null) => {
-      const hour = new Date().getHours();
-      const routeLabel =
-        state.settings.originStation && state.settings.destStation
-          ? hour < 13
-            ? `${state.settings.originStation} → ${state.settings.destStation}`
-            : `${state.settings.destStation} → ${state.settings.originStation}`
-          : hour < 13
-            ? '早通勤'
-            : '晚通勤';
-      recordRide({ perk, fare: state.settings.singleFare, routeLabel });
+      recordRide({ perk, fare: state.settings.singleFare, routeLabel: route.label });
     },
-    [recordRide, state.settings]
+    [recordRide, route.label, state.settings.singleFare]
   );
 
   const handleToggleClaim = useCallback(
@@ -310,6 +331,7 @@ export default function App() {
     (raw: string) => {
       try {
         const imported = importBackupJson(raw, new Date());
+        setSwappedPeriod(null);
         setState(imported);
         showToast('备份已恢复');
       } catch (err) {
@@ -320,6 +342,7 @@ export default function App() {
   );
 
   const handleResetDefaults = useCallback(() => {
+    setSwappedPeriod(null);
     setState(createDefaultState(new Date()));
     showToast('已恢复默认预设数据');
   }, [showToast]);
@@ -375,6 +398,11 @@ export default function App() {
       <main className="flex-1 px-4 py-4 pb-24">
         {activeTab === 'today' && (
           <TodayTab
+            route={route}
+            manual={manual}
+            onSwap={() => setSwappedPeriod(manual ? null : period.key)}
+            onEnableInline={() => handleUpdateSettings({ inlineJourney: true })}
+            onEditStations={() => setEditingStations(true)}
             perks={state.perks}
             logs={state.logs}
             settings={state.settings}
@@ -413,6 +441,7 @@ export default function App() {
 
         {activeTab === 'reminders' && (
           <RemindersTab
+            onEditStations={() => setEditingStations(true)}
             state={state}
             perks={state.perks}
             settings={state.settings}
@@ -465,6 +494,19 @@ export default function App() {
         </div>
       )}
 
+      {editingStations && (
+        <StationDialog
+          pair={state.settings}
+          onClose={() => setEditingStations(false)}
+          onSave={pair => {
+            handleUpdateSettings(pair);
+            setSwappedPeriod(null);
+            setEditingStations(false);
+            showToast(pair.originStation ? '已保存通勤路线' : '已清除常用站');
+          }}
+        />
+      )}
+
       {/* 新增/编辑渠道弹窗 */}
       {editingPerk !== undefined && (
         <PerkModal
@@ -478,6 +520,7 @@ export default function App() {
       {/* 自定义记乘车弹窗 */}
       {quickLogPerkId !== undefined && (
         <QuickLogModal
+          initialRoute={route.label}
           perks={state.perks}
           settings={state.settings}
           initialPerkId={quickLogPerkId}

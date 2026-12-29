@@ -37,9 +37,16 @@ import {
   isPerkDueToday,
 } from '../lib/date';
 import { PRESET_DISCLAIMER } from '../data/presets';
+import CommuteCard from './CommuteCard';
 import CommuteRouteCard from './CommuteRouteCard';
+import { getTransferDirection, type CommuteRoute } from '../lib/commute';
 
 interface TodayTabProps {
+  route: CommuteRoute;
+  manual: boolean;
+  onSwap: () => void;
+  onEnableInline: () => void;
+  onEditStations: () => void;
   perks: Perk[];
   logs: RideLog[];
   settings: Settings;
@@ -54,6 +61,11 @@ interface TodayTabProps {
 }
 
 export default function TodayTab({
+  route,
+  manual,
+  onSwap,
+  onEnableInline,
+  onEditStations,
   perks,
   logs,
   settings,
@@ -67,8 +79,9 @@ export default function TodayTab({
   onGoPerks,
 }: TodayTabProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const nowDate = useMemo(() => new Date(), []);
+  const nowDate = new Date();
   const todayKey = getLocalDateKey(nowDate);
+  const transferDirection = getTransferDirection(route);
   const monthKey = getLocalMonthKey(nowDate);
 
   useEffect(() => {
@@ -148,6 +161,9 @@ export default function TodayTab({
           </div>
         </div>
       </section>
+
+      <CommuteCard route={route} manual={manual} onSwap={onSwap} onEdit={onEditStations}
+        inline={settings.inlineJourney === true} onEnableInline={onEnableInline} />
 
       {/* 今日首选刷码推荐 */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -239,9 +255,9 @@ export default function TodayTab({
         )}
       </section>
 
-      {/* 90 分钟公交换乘倒计时 */}
-      <CommuteRouteCard />
+      {transferDirection && <CommuteRouteCard direction={transferDirection} />}
 
+      {/* 90 分钟公交换乘倒计时 */}
       <section
         className={`rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition ${
           isTransferUrgent

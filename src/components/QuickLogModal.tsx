@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { Perk, Settings } from '../types';
 import { computeDiscount, formatYuan } from '../lib/calc';
+import { commuteRoute } from '../lib/commute';
 
 interface QuickLogModalProps {
   perks: Perk[];
   settings: Settings;
+  initialRoute: string;
   initialPerkId: string | null;
   onClose: () => void;
   onSubmit: (payload: {
@@ -19,21 +21,14 @@ interface QuickLogModalProps {
 export default function QuickLogModal({
   perks,
   settings,
+  initialRoute,
   initialPerkId,
   onClose,
   onSubmit,
 }: QuickLogModalProps) {
   const [selectedPerkId, setSelectedPerkId] = useState<string>(initialPerkId ?? '');
   const [fare, setFare] = useState(String(settings.singleFare));
-  const [routeLabel, setRouteLabel] = useState(() => {
-    const h = new Date().getHours();
-    if (settings.originStation && settings.destStation) {
-      return h < 13
-        ? `${settings.originStation} → ${settings.destStation}`
-        : `${settings.destStation} → ${settings.originStation}`;
-    }
-    return h < 13 ? '早通勤' : '晚通勤';
-  });
+  const [routeLabel, setRouteLabel] = useState(initialRoute);
   const [note, setNote] = useState('');
 
   const parsedFare = Math.max(0, Number(fare) || 0);
@@ -42,14 +37,11 @@ export default function QuickLogModal({
     ? computeDiscount(selectedPerk, parsedFare)
     : { eligible: true, discountAmount: 0, paidAmount: parsedFare };
 
-  const routeOptions =
-    settings.originStation && settings.destStation
-      ? [
-          `${settings.originStation} → ${settings.destStation}`,
-          `${settings.destStation} → ${settings.originStation}`,
-          '公交↔地铁换乘',
-        ]
-      : ['早通勤', '晚通勤', '公交↔地铁换乘'];
+  const routeOptions = [...new Set([
+    commuteRoute(settings, false).label,
+    commuteRoute(settings, true).label,
+    '公交↔地铁换乘',
+  ])];
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();

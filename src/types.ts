@@ -61,6 +61,7 @@ export interface Settings {
   workdays: number[];
   originStation: string;
   destStation: string;
+  inlineJourney?: boolean;
   morningCommuteTime: string;
   eveningCommuteTime: string;
   notificationsEnabled: boolean;

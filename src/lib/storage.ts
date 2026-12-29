@@ -82,6 +82,7 @@ function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
     originStation:
       typeof raw.originStation === 'string' ? raw.originStation : fallback.originStation,
     destStation: typeof raw.destStation === 'string' ? raw.destStation : fallback.destStation,
+    inlineJourney: raw.inlineJourney === true,
     morningCommuteTime:
       typeof raw.morningCommuteTime === 'string'
         ? raw.morningCommuteTime
@@ -181,7 +182,8 @@ export function importBackupJson(raw: string, now: Date = new Date()): AppState 
     version: 1,
     perks: applyPeriodResets(parsed.perks, now),
     logs: parsed.logs,
-    settings: sanitizeSettings(parsed.settings, defaults.settings),
+    // 恢复备份不自动向第三方发送其他设备保存的通勤路线。
+    settings: { ...sanitizeSettings(parsed.settings, defaults.settings), inlineJourney: false },
     transferTimer: {
       startedAt: typeof timerRaw === 'number' ? timerRaw : null,
     },

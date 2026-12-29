@@ -172,6 +172,7 @@ export function createDefaultSettings(): Settings {
     workdays: [1, 2, 3, 4, 5],
     originStation: '逍林',
     destStation: '湾头',
+    inlineJourney: false,
     morningCommuteTime: '07:30',
     eveningCommuteTime: '18:00',
     notificationsEnabled: false,

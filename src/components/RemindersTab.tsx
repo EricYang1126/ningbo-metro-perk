@@ -12,6 +12,7 @@ import { buildReminderItems, downloadTextFile, generateIcs } from '../lib/ics';
 import { exportBackupJson } from '../lib/storage';
 
 interface RemindersTabProps {
+  onEditStations: () => void;
   state: AppState;
   perks: Perk[];
   settings: Settings;
@@ -24,6 +25,7 @@ interface RemindersTabProps {
 }
 
 export default function RemindersTab({
+  onEditStations,
   state,
   perks,
   settings,
@@ -161,26 +163,16 @@ export default function RemindersTab({
               className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums outline-none focus:border-[#0A66C2]"
             />
           </div>
-          <div>
-            <label className="block text-[11px] font-medium text-slate-500">起点站 (可选)</label>
-            <input
-              type="text"
-              value={settings.originStation}
-              onChange={(e) => onUpdateSettings({ originStation: e.target.value })}
-              placeholder="如：鼓楼"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0A66C2]"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-medium text-slate-500">终点站 (可选)</label>
-            <input
-              type="text"
-              value={settings.destStation}
-              onChange={(e) => onUpdateSettings({ destStation: e.target.value })}
-              placeholder="如：东部新城"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0A66C2]"
-            />
-          </div>
+          <button type="button" onClick={onEditStations}
+            className="col-span-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left">
+            <span className="min-w-0">
+              <span className="block text-[11px] font-medium text-slate-500">常用站 · 家 → 公司</span>
+              <span className="block truncate text-sm">
+                {settings.originStation || '未设置'} → {settings.destStation || '未设置'}
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-[#0A66C2]">设置常用站</span>
+          </button>
           <div>
             <label className="block text-[11px] font-medium text-slate-500">早通勤提醒</label>
             <input
