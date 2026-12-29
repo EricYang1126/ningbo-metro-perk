@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { BriefcaseBusiness, Check, House, Search, X } from 'lucide-react';
 import { lineNumbers } from '../data/stations';
-import { findStation, searchStations, type StationPair } from '../lib/commute';
+import { commuteRoute, findStation, searchStations, type StationPair } from '../lib/commute';
+import { fareForSelection, fareKey, referenceFare, validFare } from '../lib/fare';
+import type { Settings } from '../types';
 
-type CommuteSettings = StationPair & { inlineJourney?: boolean };
+type CommuteSettings = StationPair & { inlineJourney: boolean; singleFare?: number };
 interface Props {
-  pair: CommuteSettings;
+  pair: Settings;
   onSave: (pair: CommuteSettings) => void;
   onClose: () => void;
 }
@@ -22,6 +24,15 @@ export default function StationDialog({ pair, onSave, onClose }: Props) {
   const results = searchStations(query, line);
   const duplicate = home && home === work;
   const selected = editingHome ? home : work;
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const stations = { originStation: home?.name ?? '', destStation: work?.name ?? '' };
+  const key = fareKey(stations);
+  const initial = fareForSelection(pair, key);
+  const amount = drafts[key] ?? String(initial ?? '');
+  const fare = /^\d+(?:\.\d{1,2})?$/.test(amount) ? Number(amount) : NaN;
+  const canSave = Boolean(key) && validFare(fare);
+  const reference = referenceFare(key);
+  const url = commuteRoute(stations, false).url;
 
   useEffect(() => {
     const node = dialog.current!;
@@ -100,22 +111,44 @@ export default function StationDialog({ pair, onSave, onClose }: Props) {
           {!results.length && <p className="py-5 text-center text-sm text-slate-500">没找到车站，试试部分站名或按线路选择</p>}
         </div>
         <div className="pb-safe shrink-0 border-t border-slate-100 px-4 pt-2">
+          {url && (
+            <div className="mb-2 flex items-center gap-2 text-xs">
+              <label htmlFor="route-fare" className="shrink-0 font-semibold">单程原价</label>
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 px-2 focus-within:border-blue-500">
+                ¥
+                <input id="route-fare" type="text" inputMode="decimal" placeholder="请填写"
+                  className="w-16 py-1.5 text-base tabular-nums outline-none"
+                  value={amount} onFocus={e => e.target.select()}
+                  onChange={e => setDrafts({ ...drafts, [key]: e.target.value })}
+                  aria-invalid={!!amount && !canSave} />
+              </div>
+              {amount && !canSave ? (
+                <span className="text-rose-600">请输入正数，最多两位小数</span>
+              ) : reference ? (
+                <span className="text-slate-500">参考 ¥{reference}，可修改</span>
+              ) : (
+                <a href={url} target="_blank" rel="noopener noreferrer" className="text-[#0A66C2]">查票价 ↗</a>
+              )}
+            </div>
+          )}
           <label className="mb-1 flex items-center gap-2 text-xs font-medium text-slate-700">
             <input type="checkbox" checked={inline} onChange={e => setInline(e.target.checked)}
               className="size-4 shrink-0 accent-[#0A66C2]" />
             首页自动查班次（将起终点发送给地铁通）
           </label>
           <p role="status" className={duplicate ? 'text-xs text-rose-600' : 'text-xs text-slate-500'}>
-            {duplicate ? '家和公司请选择不同的站点' : '13:00 切换为下班方向，记账同步换向。'}
+            {duplicate ? '家和公司请选择不同的站点' : url
+              ? '往返共用原价，优惠试算和记账同步更新。'
+              : '13:00 切换为下班方向，记账同步换向。'}
           </p>
           <div className="my-2 flex gap-3">
             {(pair.originStation || pair.destStation) && (
               <button type="button" className="px-2 text-sm text-slate-600" onClick={() => onSave({ originStation: '', destStation: '', inlineJourney: false })}>
-                清除常用站
+                清除站点和票价
               </button>
             )}
-            <button type="button" disabled={!home || !work || duplicate}
-              onClick={() => home && work && onSave({ originStation: home.name, destStation: work.name, inlineJourney: inline })}
+            <button type="button" disabled={!canSave}
+              onClick={() => canSave && onSave({ ...stations, singleFare: fare, inlineJourney: inline })}
               className="min-h-11 flex-1 rounded-xl bg-[#0A66C2] text-sm font-semibold text-white disabled:bg-slate-200 disabled:text-slate-500">
               保存路线
             </button>

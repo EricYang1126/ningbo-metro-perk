@@ -10,6 +10,7 @@ import {
 import { WEEKDAY_LABELS, type AppState, type Perk, type Settings } from '../types';
 import { buildReminderItems, downloadTextFile, generateIcs } from '../lib/ics';
 import { exportBackupJson } from '../lib/storage';
+import { validFare } from '../lib/fare';
 
 interface RemindersTabProps {
   onEditStations: () => void;
@@ -137,13 +138,12 @@ export default function RemindersTab({
             <label className="block text-[11px] font-medium text-slate-500">单程票价 (元)</label>
             <input
               type="number"
-              min="2"
-              max="20"
-              step="1"
+              min="0.01"
+              step="0.01"
               value={settings.singleFare}
               onChange={(e) => {
                 const v = Number(e.target.value);
-                if (Number.isFinite(v) && v > 0) onUpdateSettings({ singleFare: v });
+                if (validFare(v)) onUpdateSettings({ singleFare: v });
               }}
               className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums outline-none focus:border-[#0A66C2]"
             />

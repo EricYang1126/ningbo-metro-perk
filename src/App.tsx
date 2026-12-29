@@ -14,6 +14,7 @@ import {
 } from './lib/date';
 import { applyPeriodResets, importBackupJson, loadState, saveState } from './lib/storage';
 import { commutePeriod, commuteRoute } from './lib/commute';
+import { updateSettings } from './lib/fare';
 import StationDialog from './components/StationDialog';
 import TodayTab from './components/TodayTab';
 import PerksTab from './components/PerksTab';
@@ -311,7 +312,7 @@ export default function App() {
   const handleUpdateSettings = useCallback((patch: Partial<Settings>) => {
     setState((prev) => ({
       ...prev,
-      settings: { ...prev.settings, ...patch },
+      settings: updateSettings(prev.settings, patch),
     }));
   }, []);
 
@@ -502,7 +503,7 @@ export default function App() {
             handleUpdateSettings(pair);
             setSwappedPeriod(null);
             setEditingStations(false);
-            showToast(pair.originStation ? '已保存通勤路线' : '已清除常用站');
+            showToast(pair.singleFare ? `已保存路线 · 单程 ¥${formatYuan(pair.singleFare)}` : '已清除常用站和路线票价');
           }}
         />
       )}

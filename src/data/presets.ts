@@ -1,5 +1,6 @@
 import type { AppState, Perk, Settings } from '../types';
 import { getResetKey } from '../lib/date';
+import { DEFAULT_COMMUTE_FARE } from '../lib/fare';
 
 export const PRESET_DISCLAIMER =
   '预设金额、次数与时间为参考示例，请按你实际持卡与当期活动页面核对调整。';
@@ -167,7 +168,7 @@ export function createPresetPerks(now: Date = new Date()): Perk[] {
 
 export function createDefaultSettings(): Settings {
   return {
-    singleFare: 7,
+    singleFare: DEFAULT_COMMUTE_FARE,
     ridesPerDay: 2,
     workdays: [1, 2, 3, 4, 5],
     originStation: '逍林',

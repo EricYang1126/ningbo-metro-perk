@@ -57,6 +57,7 @@ export interface RideLog {
 
 export interface Settings {
   singleFare: number;
+  routeFares?: Record<string, number>;
   ridesPerDay: number;
   workdays: number[];
   originStation: string;

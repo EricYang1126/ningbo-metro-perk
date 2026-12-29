@@ -6,6 +6,7 @@ import {
   Clock,
   Copy,
   Info,
+  Pencil,
   Plus,
   RotateCcw,
   Sparkles,
@@ -40,6 +41,7 @@ import { PRESET_DISCLAIMER } from '../data/presets';
 import CommuteCard from './CommuteCard';
 import CommuteRouteCard from './CommuteRouteCard';
 import { getTransferDirection, type CommuteRoute } from '../lib/commute';
+import { fareKey, referenceFare } from '../lib/fare';
 
 interface TodayTabProps {
   route: CommuteRoute;
@@ -82,6 +84,9 @@ export default function TodayTab({
   const nowDate = new Date();
   const todayKey = getLocalDateKey(nowDate);
   const transferDirection = getTransferDirection(route);
+  const routeKey = fareKey(settings);
+  const fareLabel = settings.routeFares?.[routeKey] ? '单程'
+    : referenceFare(routeKey) === settings.singleFare ? '参考' : '待核对';
   const monthKey = getLocalMonthKey(nowDate);
 
   useEffect(() => {
@@ -170,7 +175,13 @@ export default function TodayTab({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0A66C2]">
             <Sparkles className="h-4 w-4" />
-            <span>进站首选 · 单程 ¥{formatYuan(settings.singleFare)}</span>
+            {route.url ? (
+              <button type="button" onClick={onEditStations} aria-label="修改单程原价"
+                className="flex min-h-8 items-center gap-1 text-left">
+                进站首选 · {fareLabel} ¥{formatYuan(settings.singleFare)}
+                <Pencil size={12} />
+              </button>
+            ) : <span>进站首选 · 单程 ¥{formatYuan(settings.singleFare)}</span>}
           </div>
           {recommendation && (
             <span

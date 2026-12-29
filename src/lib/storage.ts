@@ -2,6 +2,7 @@ import type { AppState, Perk, RideLog, Settings } from '../types';
 import { createDefaultState } from '../data/presets';
 import { getResetKey } from './date';
 import { formatYuan } from './calc';
+import { restoreFare, validFare } from './fare';
 
 export const STORAGE_KEY = 'ningbo-metro-perk:v1';
 
@@ -67,9 +68,16 @@ function isValidLog(v: unknown): v is RideLog {
 
 function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
   if (!isRecord(raw)) return fallback;
-  return {
+  const routeFares = isRecord(raw.routeFares)
+    ? Object.fromEntries(Object.entries(raw.routeFares).filter(
+        (entry): entry is [string, number] =>
+          /^[a-z0-9-]+:[a-z0-9-]+$/.test(entry[0]) && validFare(entry[1])
+      ))
+    : undefined;
+  return restoreFare({
+    routeFares,
     singleFare:
-      typeof raw.singleFare === 'number' && raw.singleFare > 0
+      validFare(raw.singleFare)
         ? raw.singleFare
         : fallback.singleFare,
     ridesPerDay:
@@ -102,7 +110,7 @@ function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
           )
         )
       : {},
-  };
+  });
 }
 
 export function loadState(now: Date = new Date()): AppState {
