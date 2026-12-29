@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ningbo-metro-perk-v2';
+const CACHE_NAME = 'ningbo-metro-perk-v3';
 const APP_SHELL = [
   './',
   './index.html',

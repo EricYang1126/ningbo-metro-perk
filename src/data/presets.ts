@@ -167,12 +167,12 @@ export function createPresetPerks(now: Date = new Date()): Perk[] {
 
 export function createDefaultSettings(): Settings {
   return {
-    singleFare: 4,
+    singleFare: 7,
     ridesPerDay: 2,
     workdays: [1, 2, 3, 4, 5],
-    originStation: '',
-    destStation: '',
-    morningCommuteTime: '08:00',
+    originStation: '逍林',
+    destStation: '湾头',
+    morningCommuteTime: '07:30',
     eveningCommuteTime: '18:00',
     notificationsEnabled: false,
     lastNotifiedMap: {},

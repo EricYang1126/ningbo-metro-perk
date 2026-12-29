@@ -37,6 +37,7 @@ import {
   isPerkDueToday,
 } from '../lib/date';
 import { PRESET_DISCLAIMER } from '../data/presets';
+import CommuteRouteCard from './CommuteRouteCard';
 
 interface TodayTabProps {
   perks: Perk[];
@@ -239,6 +240,8 @@ export default function TodayTab({
       </section>
 
       {/* 90 分钟公交换乘倒计时 */}
+      <CommuteRouteCard />
+
       <section
         className={`rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition ${
           isTransferUrgent
