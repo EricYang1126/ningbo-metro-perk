@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowUpRight, BriefcaseBusiness, House, Pencil, TrainFront, WifiOff } from 'lucide-react';
 import { planner, type CommuteRoute } from '../lib/commute';
+import { getLocalDateKey } from '../lib/date';
 import InlineJourney from './InlineJourney';
 
 interface Props {
@@ -73,7 +74,7 @@ export default function CommuteCard({ route, manual, onSwap, onEdit, inline, onE
           <WifiOff size={14} />当前离线，联网后可查计划时刻
         </p>
       ) : url && inline ? (
-        <InlineJourney key={url} url={url} />
+        <InlineJourney key={url + getLocalDateKey()} url={url} />
       ) : url ? (
         <>
           <button type="button" onClick={onEnableInline}

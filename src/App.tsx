@@ -15,6 +15,7 @@ import {
 import { applyPeriodResets, importBackupJson, loadState, saveState } from './lib/storage';
 import { commutePeriod, commuteRoute } from './lib/commute';
 import { updateSettings } from './lib/fare';
+import { pruneJourneys } from './lib/sharedJourney';
 import StationDialog from './components/StationDialog';
 import TodayTab from './components/TodayTab';
 import PerksTab from './components/PerksTab';
@@ -55,6 +56,10 @@ export default function App() {
   const [swappedPeriod, setSwappedPeriod] = useState<string | null>(null);
   const manual = swappedPeriod === period.key;
   const route = commuteRoute(state.settings, period.returning !== manual);
+  const { originStation, destStation, inlineJourney } = state.settings;
+  useEffect(() => {
+    pruneJourneys({ originStation, destStation, inlineJourney });
+  }, [originStation, destStation, inlineJourney, period.key]);
 
   // 切换时段后恢复自动方向；从地铁通或后台返回时立即校准。
   useEffect(() => {
